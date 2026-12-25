@@ -1,4 +1,4 @@
-# Sistema de agendamentos — Ateliê Bela
+# Sistema de agendamentos — Ateliê da Gaby
 
 Aplicação PHP para clientes se cadastrarem, entrarem na conta e agendarem serviços; a conta administrativa gerencia clientes e atendimentos.
 
