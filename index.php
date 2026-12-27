@@ -513,6 +513,64 @@ if ($user && $page !== 'setup') {
              WHERE u.perfil = 'cliente'
              GROUP BY u.id ORDER BY u.nome"
         )->fetchAll();
+        $monthStart = new DateTimeImmutable('first day of this month 00:00:00');
+        $nextMonthStart = $monthStart->modify('+1 month');
+        $chartStart = $monthStart->modify('-5 months');
+        $dashboardStatement = $pdo->prepare(
+            "SELECT
+                SUM(CASE WHEN a.status = 'confirmado' AND a.data_hora >= ? THEN 1 ELSE 0 END) AS upcoming_count,
+                SUM(CASE WHEN a.status = 'concluido' AND a.data_hora >= ? AND a.data_hora < ? THEN 1 ELSE 0 END) AS completed_month_count,
+                COALESCE(SUM(CASE WHEN a.status = 'concluido' AND a.data_hora >= ? AND a.data_hora < ? THEN s.preco_centavos ELSE 0 END), 0) AS revenue_month
+             FROM agendamentos a
+             JOIN servicos s ON s.id = a.servico_id"
+        );
+        $dashboardStatement->execute([
+            (new DateTimeImmutable())->format('Y-m-d H:i:s'),
+            $monthStart->format('Y-m-d H:i:s'),
+            $nextMonthStart->format('Y-m-d H:i:s'),
+            $monthStart->format('Y-m-d H:i:s'),
+            $nextMonthStart->format('Y-m-d H:i:s'),
+        ]);
+        $dashboardSummary = $dashboardStatement->fetch();
+
+        $revenueStatement = $pdo->prepare(
+            "SELECT DATE_FORMAT(a.data_hora, '%Y-%m') AS month_key, SUM(s.preco_centavos) AS revenue
+             FROM agendamentos a
+             JOIN servicos s ON s.id = a.servico_id
+             WHERE a.status = 'concluido' AND a.data_hora >= ? AND a.data_hora < ?
+             GROUP BY month_key
+             ORDER BY month_key"
+        );
+        $revenueStatement->execute([
+            $chartStart->format('Y-m-d H:i:s'),
+            $nextMonthStart->format('Y-m-d H:i:s'),
+        ]);
+        $monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+        $revenueByMonth = [];
+        for ($offset = 0; $offset < 6; $offset++) {
+            $month = $chartStart->modify('+' . $offset . ' months');
+            $monthKey = $month->format('Y-m');
+            $revenueByMonth[$monthKey] = [
+                'label' => $monthNames[(int) $month->format('n') - 1],
+                'year' => $month->format('Y'),
+                'revenue' => 0,
+            ];
+        }
+        foreach ($revenueStatement->fetchAll() as $monthlyRevenue) {
+            $revenueByMonth[$monthlyRevenue['month_key']]['revenue'] = (int) $monthlyRevenue['revenue'];
+        }
+        $highestMonthlyRevenue = max(array_column($revenueByMonth, 'revenue')) ?: 1;
+
+        $popularServices = $pdo->query(
+            "SELECT s.nome, COUNT(*) AS booking_count
+             FROM agendamentos a
+             JOIN servicos s ON s.id = a.servico_id
+             WHERE a.status IN ('confirmado', 'concluido')
+             GROUP BY s.id, s.nome
+             ORDER BY booking_count DESC, s.nome
+             LIMIT 5"
+        )->fetchAll();
+        $mostPopularCount = $popularServices ? (int) $popularServices[0]['booking_count'] : 0;
     } else {
         $statement = $pdo->prepare(
             "SELECT a.*, s.nome AS servico_nome, s.preco_centavos
@@ -530,6 +588,38 @@ $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 $today = (new DateTimeImmutable('today'))->format('Y-m-d');
 $maxDate = (new DateTimeImmutable('today'))->modify('+60 days')->format('Y-m-d');
+$portfolioWorks = [
+    [
+        'image' => 'img/alongamento em gel.jpeg',
+        'name' => 'Alongamento molde F1',
+        'description' => 'Alongamento em gel para dar mais comprimento às unhas, com acabamento delicado e decorado.',
+    ],
+    [
+        'image' => 'img/manutenção molde F1.jpeg',
+        'name' => 'Manutenção molde F1',
+        'description' => 'Manutenção do alongamento para renovar o acabamento e manter as unhas bonitas.',
+    ],
+    [
+        'image' => 'img/postiça realista.jpeg',
+        'name' => 'Postiça realista',
+        'description' => 'Unhas postiças com aparência natural, francesinha e detalhes delicados.',
+    ],
+    [
+        'image' => 'img/brindagem+esmaltação em gel.jpeg',
+        'name' => 'Blindagem + esmaltação em gel',
+        'description' => 'Blindagem das unhas naturais com esmaltação em gel e decoração.',
+    ],
+    [
+        'image' => 'img/pedicure tradicional.jpeg',
+        'name' => 'Pedicure tradicional',
+        'description' => 'Cuidado dos pés e esmaltação tradicional para um acabamento clássico.',
+    ],
+    [
+        'image' => 'img/pedicure em gel.jpeg',
+        'name' => 'Pedicure com esmaltação em gel',
+        'description' => 'Pedicure com esmaltação em gel, brilho intenso e maior durabilidade.',
+    ],
+];
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -552,6 +642,7 @@ $maxDate = (new DateTimeImmutable('today'))->modify('+60 days')->format('Y-m-d')
         <button class="nav-link" type="button" data-nav-tab="services">Serviços</button>
         <button class="nav-link" type="button" data-nav-tab="hours">Horários</button>
       <?php else: ?>
+        <a class="nav-link" href="#portfolio">Trabalhos</a>
         <a class="nav-link" href="#booking-form">Agendar</a>
         <a class="nav-link" href="#my-appointments">Meus horários</a>
       <?php endif; ?>
@@ -648,22 +739,86 @@ $maxDate = (new DateTimeImmutable('today'))->modify('+60 days')->format('Y-m-d')
 <?php elseif ($user['role'] === 'admin'): ?>
   <section class="welcome">
     <p class="eyebrow">Painel administrativo</p><h1>Agenda do Ateliê da Gabryelly Silva</h1>
-    <p class="muted">Gerencie atendimentos e acompanhe sua lista de clientes.</p>
+    <p class="muted">Acompanhe o movimento, os resultados e os serviços mais procurados.</p>
   </section>
   <nav class="tabs" aria-label="Painel administrativo">
-    <button class="tab active" type="button" data-tab="agenda">Agendamentos <span><?= count($appointments) ?></span></button>
+    <button class="tab active" type="button" data-tab="overview">Visão geral</button>
+    <button class="tab" type="button" data-tab="agenda">Agendamentos <span><?= count($appointments) ?></span></button>
     <button class="tab" type="button" data-tab="clients">Clientes <span><?= count($clients) ?></span></button>
     <button class="tab" type="button" data-tab="services">Serviços <span><?= count($services) ?></span></button>
     <button class="tab" type="button" data-tab="hours">Horários</button>
   </nav>
-  <section class="tab-panel active" id="tab-agenda">
+  <section class="tab-panel active" id="tab-overview">
+    <div class="dashboard-metrics">
+      <article class="metric-card">
+        <p>Faturamento realizado no mês</p>
+        <strong><?= h(money((int) $dashboardSummary['revenue_month'])) ?></strong>
+        <span>Atendimentos concluídos</span>
+      </article>
+      <article class="metric-card">
+        <p>Próximos agendamentos</p>
+        <strong><?= (int) $dashboardSummary['upcoming_count'] ?></strong>
+        <span>Reservas confirmadas futuras</span>
+      </article>
+      <article class="metric-card">
+        <p>Concluídos neste mês</p>
+        <strong><?= (int) $dashboardSummary['completed_month_count'] ?></strong>
+        <span>Atendimentos finalizados</span>
+      </article>
+      <article class="metric-card">
+        <p>Clientes cadastradas</p>
+        <strong><?= count($clients) ?></strong>
+        <span>Na base do ateliê</span>
+      </article>
+    </div>
+    <div class="dashboard-charts">
+      <section class="chart-card">
+        <div class="section-heading">
+          <div><p class="eyebrow">Últimos seis meses</p><h2>Faturamento</h2></div>
+        </div>
+        <div class="revenue-chart" role="img" aria-label="Faturamento mensal estimado nos últimos seis meses">
+          <?php foreach ($revenueByMonth as $month): $barHeight = (int) round($month['revenue'] / $highestMonthlyRevenue * 100); ?>
+            <div class="revenue-column">
+              <span class="chart-value"><?= h(money((int) $month['revenue'])) ?></span>
+              <div class="revenue-track"><span class="revenue-bar" style="height:<?= $barHeight ?>%"></span></div>
+              <span class="chart-month"><?= h($month['label']) ?><small><?= h($month['year']) ?></small></span>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <p class="chart-note">Estimativa com base nos serviços concluídos e nos preços atuais do catálogo.</p>
+      </section>
+      <section class="chart-card">
+        <div class="section-heading">
+          <div><p class="eyebrow">Agendamentos não cancelados</p><h2>Serviços mais procurados</h2></div>
+        </div>
+        <?php if ($popularServices): ?>
+          <div class="popular-services">
+            <?php foreach ($popularServices as $service): $bookingCount = (int) $service['booking_count']; ?>
+              <div class="popular-service">
+                <div class="popular-service-label"><strong><?= h($service['nome']) ?></strong><span><?= $bookingCount ?> <?= $bookingCount === 1 ? 'agendamento' : 'agendamentos' ?></span></div>
+                <div class="popular-track" role="img" aria-label="<?= h($service['nome'] . ': ' . $bookingCount . ' agendamentos') ?>">
+                  <span class="popular-bar" style="width:<?= (int) round($bookingCount / $mostPopularCount * 100) ?>%"></span>
+                </div>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        <?php else: ?>
+          <p class="empty">Os serviços mais procurados aparecerão aqui após os primeiros agendamentos.</p>
+        <?php endif; ?>
+      </section>
+    </div>
+    <p class="chart-note">Valores estimados pelo preço atual do catálogo; o sistema não registra alterações de preço feitas após um atendimento.</p>
+    <button class="button primary" type="button" data-nav-tab="agenda">Ver agendamentos</button>
+  </section>
+  <section class="tab-panel" id="tab-agenda">
     <div class="section-heading"><div><p class="eyebrow">Próximos horários</p><h2>Agenda</h2></div></div>
-    <div class="table-wrap"><table><thead><tr><th>Data e hora</th><th>Cliente</th><th>Serviço</th><th>Duração</th><th></th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>Data e hora</th><th>Cliente</th><th>Serviço</th><th>Preferências de nail art</th><th>Duração</th><th></th></tr></thead><tbody>
     <?php foreach ($appointments as $appointment): ?>
       <tr>
         <td><?= h((new DateTimeImmutable($appointment['data_hora']))->format('d/m/Y · H:i')) ?></td>
         <td><strong><?= h($appointment['cliente_nome']) ?></strong><small class="cell-sub"><?= h($appointment['telefone']) ?> · <?= h($appointment['cliente_email']) ?></small></td>
         <td><?= h($appointment['servico_nome']) ?><small class="cell-sub"><?= h(money((int) $appointment['preco_centavos'])) ?></small></td>
+        <td class="appointment-notes"><?= $appointment['observacoes'] !== '' ? h($appointment['observacoes']) : '<span class="cell-sub">Nenhuma preferência informada</span>' ?></td>
         <td><?= h(duration_label((int) $appointment['duracao_minutos'])) ?></td>
         <td class="actions">
           <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="complete"><input type="hidden" name="appointment_id" value="<?= (int) $appointment['id'] ?>"><button class="button small secondary" type="submit">Concluir</button></form>
@@ -671,7 +826,7 @@ $maxDate = (new DateTimeImmutable('today'))->modify('+60 days')->format('Y-m-d')
         </td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$appointments): ?><tr><td colspan="5" class="empty">Ainda não há agendamentos.</td></tr><?php endif; ?>
+    <?php if (!$appointments): ?><tr><td colspan="6" class="empty">Ainda não há agendamentos.</td></tr><?php endif; ?>
     </tbody></table></div>
   </section>
   <section class="tab-panel" id="tab-clients">
@@ -709,6 +864,20 @@ $maxDate = (new DateTimeImmutable('today'))->modify('+60 days')->format('Y-m-d')
   <section class="welcome">
     <p class="eyebrow">Seu momento de cuidado</p><h1>Olá, <?= h(explode(' ', $user['name'])[0]) ?> ✨</h1>
     <p class="muted">Escolha seu serviço e encontre um horário disponível.</p>
+  </section>
+  <section class="portfolio-section" id="portfolio">
+    <div class="section-heading"><div><p class="eyebrow">Inspirações para você</p><h2>Trabalhos realizados</h2></div></div>
+    <div class="portfolio-grid">
+      <?php foreach ($portfolioWorks as $work): ?>
+        <article class="portfolio-card">
+          <img src="<?= h($work['image']) ?>" alt="<?= h('Trabalho de unhas: ' . $work['name']) ?>" loading="lazy">
+          <div class="portfolio-card-content">
+            <h3><?= h($work['name']) ?></h3>
+            <p><?= h($work['description']) ?></p>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
   </section>
   <div class="client-layout">
     <section class="panel booking-panel">

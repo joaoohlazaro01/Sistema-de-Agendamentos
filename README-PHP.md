@@ -24,8 +24,14 @@ O sistema apresenta a mesma confirmação para e-mails cadastrados e não cadast
 
 O catálogo inicial inclui preços e tempos-base informados. A agenda aceita horários de segunda a sábado, das 9h às 18h, em intervalos de 30 minutos; o horário final respeita a duração do serviço. Reservas confirmadas não podem se sobrepor. A data pode ser escolhida nos próximos 60 dias.
 
+Na área da cliente, a seção **Trabalhos realizados** apresenta fotos de exemplos dos serviços e uma breve descrição. As imagens ficam na pasta `img/`.
+
 O campo de preferências permite à cliente descrever a nail art desejada. Os tempos exibidos são estimativas e podem variar conforme a escolha. Cancelamentos liberam o horário novamente.
 
+As preferências informadas pela cliente também aparecem na coluna **Preferências de nail art** da agenda administrativa.
+
 No cadastro do banco já existente, a nova tabela de funcionamento é criada automaticamente ao abrir a aplicação, preservando os horários que o admin já tiver configurado. A cliente escolhe o serviço, clica em um dia no calendário e então vê os horários livres daquele dia. O admin pode definir dias abertos e horários de início e término na aba **Horários** do painel. Alterar o funcionamento não cancela reservas existentes.
+
+O painel administrativo também apresenta faturamento estimado dos atendimentos concluídos no mês e nos últimos seis meses, próximos agendamentos, total de clientes e serviços mais procurados. O cálculo usa o preço atual do catálogo; alterações de preço não ficam registradas no histórico.
 
 Para publicar o sistema, altere as credenciais e restrinja o acesso ao phpMyAdmin e aos arquivos de configuração; o padrão local de conexão não é indicado para um servidor público.

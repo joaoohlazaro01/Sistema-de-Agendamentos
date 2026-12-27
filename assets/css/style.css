@@ -36,9 +36,17 @@ textarea{resize:vertical}input:focus,select:focus,textarea:focus{border-color:#c
 .art-note{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.5}.client-layout{display:grid;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr);gap:18px;align-items:start}
 .panel{padding:23px;background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.booking-panel .section-heading{margin-bottom:19px}.optional{display:inline;color:var(--muted);font-weight:400}.booking-panel .form-stack{gap:14px}
 .appointment-list{display:grid;gap:10px}.appointment-card{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:12px}.appointment-date{flex:0 0 46px;height:49px;display:grid;place-content:center;text-align:center;border-radius:10px;background:var(--blush);color:var(--rose-dark)}.appointment-date strong{font:600 18px "Playfair Display",serif}.appointment-date span{font-size:10px;text-transform:uppercase}.appointment-details{flex:1;display:grid;gap:4px}.appointment-details strong{font-size:12px}.appointment-details span{color:var(--muted);font-size:10px}
+.portfolio-section{margin:0 0 24px;padding:23px;background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);scroll-margin-top:110px}
+.portfolio-section .section-heading{margin-bottom:18px}
+.portfolio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.portfolio-card{overflow:hidden;border:1px solid var(--line);border-radius:13px;background:#fff}
+.portfolio-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.portfolio-card-content{padding:14px}
+.portfolio-card h3{margin:0 0 6px;font-size:13px}
+.portfolio-card p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
 .footer{padding:20px;text-align:center;color:var(--muted);font-size:11px}.footer span{padding:0 5px;color:#d4a7b7}
-@media(max-width:800px){.client-layout{grid-template-columns:1fr}.container{margin-top:28px}.tab-panel{padding:15px}}
-@media(max-width:560px){.topbar{height:68px;padding:0 16px}.account{gap:8px;font-size:11px}.container{width:calc(100% - 28px)}.welcome h1,.auth-card h1{font-size:29px}.auth-card{margin:25px auto;padding:24px}.actions{display:grid}.appointment-card{flex-wrap:wrap}.appointment-details{min-width:150px}}
+@media(max-width:800px){.client-layout{grid-template-columns:1fr}.portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.container{margin-top:28px}.tab-panel{padding:15px}}
+@media(max-width:560px){.topbar{height:68px;padding:0 16px}.account{gap:8px;font-size:11px}.container{width:calc(100% - 28px)}.welcome h1,.auth-card h1{font-size:29px}.auth-card{margin:25px auto;padding:24px}.actions{display:grid}.appointment-card{flex-wrap:wrap}.appointment-details{min-width:150px}.portfolio-section{padding:15px}.portfolio-grid{gap:10px}.portfolio-card-content{padding:11px}.portfolio-card h3{font-size:12px}.portfolio-card p{font-size:10px}}
 .field-label{display:block;margin-bottom:8px;color:#544a4d;font-size:12px;font-weight:600}
 .calendar{padding:13px;border:1px solid var(--line);border-radius:13px;background:#fff}
 .calendar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -85,5 +93,31 @@ textarea{resize:vertical}input:focus,select:focus,textarea:focus{border-color:#c
 .logout-button{border:0;background:none;color:var(--muted);font:600 11px "DM Sans",sans-serif;cursor:pointer}
 .logout-button:hover{color:var(--rose-dark)}.logout-button span{padding-left:2px}
 .nav-link:focus-visible,.logout-button:focus-visible,.brand:focus-visible{outline:3px solid #b65b7e55;outline-offset:3px}
+.dashboard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.metric-card,.chart-card{padding:20px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.metric-card p{margin:0 0 12px;color:var(--muted);font-size:11px;font-weight:600}
+.metric-card strong{display:block;color:var(--rose-dark);font:600 25px "Playfair Display",serif}
+.metric-card span{display:block;margin-top:7px;color:var(--muted);font-size:10px}
+.dashboard-charts{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:14px;margin-bottom:15px}
+.chart-card{min-width:0;padding:20px}
+.chart-card .section-heading{margin-bottom:14px}
+.chart-card .section-heading h2{font-size:20px}
+.revenue-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end}
+.revenue-column{display:grid;grid-template-rows:28px 126px 34px;justify-items:center;min-width:0}
+.chart-value{max-width:100%;overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.revenue-track{width:100%;height:120px;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line);background:linear-gradient(to top,#fbf7f8 1px,transparent 1px);background-size:100% 30px}
+.revenue-bar{width:min(34px,70%);min-height:0;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#d88ca6,var(--rose));transition:height .2s}
+.chart-month{padding-top:6px;color:var(--ink);font-size:10px;text-align:center;text-transform:capitalize}
+.chart-month small{display:block;margin-top:2px;color:var(--muted);font-size:9px}
+.chart-note{margin:12px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.popular-services{display:grid;gap:17px;padding:5px 0}
+.popular-service-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:10px}
+.popular-service-label strong{overflow:hidden;text-overflow:ellipsis}
+.popular-service-label span{flex:none;color:var(--muted)}
+.popular-track{height:8px;overflow:hidden;border-radius:8px;background:var(--blush)}
+.popular-bar{display:block;height:100%;min-width:5px;border-radius:8px;background:linear-gradient(90deg,#d88ca6,var(--rose))}
+.appointment-notes{max-width:260px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.5}
+@media(max-width:900px){.dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-charts{grid-template-columns:1fr}}
+@media(max-width:560px){.metric-card,.chart-card{padding:15px}.metric-card strong{font-size:22px}.revenue-chart{gap:4px}.revenue-column{grid-template-rows:24px 110px 32px}.revenue-track{height:104px}.chart-value{font-size:8px}.chart-month{font-size:9px}}
 @media(max-width:900px){.topbar-inner{grid-template-columns:1fr auto;gap:8px 12px;padding:10px 0}.main-nav{grid-column:1/-1;grid-row:2;justify-content:center;width:max-content;max-width:100%;justify-self:center;overflow-x:auto}.account{grid-column:2;grid-row:1}}
 @media(max-width:560px){.topbar{height:auto;padding:0 14px}.topbar-inner{width:100%;min-height:0;padding:9px 0;gap:8px}.brand{gap:8px}.brand-mark{width:39px;height:39px;border-radius:13px;font-size:22px}.brand strong{font-size:15px}.brand small{font-size:9px}.main-nav{justify-content:flex-start;justify-self:stretch;width:100%;padding:4px;border-radius:12px}.nav-link{min-height:34px;padding:0 11px;font-size:11px}.account{gap:7px;padding:4px}.account-avatar{width:31px;height:31px}.account-name{max-width:74px;font-size:10px}.account-name small{display:none}.account form{margin-left:0;padding-left:6px}.logout-button{font-size:10px}}
